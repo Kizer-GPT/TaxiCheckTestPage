@@ -41,3 +41,5 @@ Workflow: [TaxiCheck public demo Playwright QA](https://github.com/Kizer-GPT/Tax
 Инструкция для вечернего тестирования: [IPHONE_QA_RU.md](IPHONE_QA_RU.md).
 
 В разделе **«Ещё → Вход и подключения»** статусы и переключаемые сценарии исключительно демонстрационные. Поля логина и пароля в раскрывающемся макете входа заблокированы; кнопка «Войти» тоже не работает. Реальных запросов к Яндекс Про, Апарк, Google или Gmail нет.
+
+<!-- GPTSkills hosted CI docs-only qualification -->
