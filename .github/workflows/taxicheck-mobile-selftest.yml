@@ -2,12 +2,6 @@ name: TaxiCheck mobile self-test (mockup PR)
 
 on:
   pull_request:
-    paths:
-      - 'index.html'
-      - 'qa/mobile-selftest.js'
-      - 'qa/advanced-suite.js'
-      - 'tests/browser/taxicheck_mobile_selftest.py'
-      - '.github/workflows/taxicheck-mobile-selftest.yml'
   workflow_dispatch:
 
 permissions:
