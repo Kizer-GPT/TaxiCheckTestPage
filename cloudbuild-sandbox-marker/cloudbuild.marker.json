@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {
+      "id": "sandbox-marker-only",
+      "name": "docker.io/library/busybox@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4",
+      "entrypoint": "/bin/sh",
+      "args": [
+        "-ceu",
+        "cd cloudbuild-sandbox-marker\nfind . -mindepth 1 -maxdepth 1 > /tmp/tc-marker-list\nsort /tmp/tc-marker-list > /tmp/tc-marker-sorted\nprintf '%s\\n' './cloudbuild.marker.json' './marker-manifest.json' > /tmp/tc-marker-expected\ncmp -s /tmp/tc-marker-sorted /tmp/tc-marker-expected || exit 1\ntest -f marker-manifest.json || exit 1\ntest ! -L marker-manifest.json || exit 1\ntest -f cloudbuild.marker.json || exit 1\ntest ! -L cloudbuild.marker.json || exit 1\nprintf '%s  %s\\n' 'f67545d57759ece00253d7a47d131e191186ba4c25b1a1769e41e14894558b2e' 'marker-manifest.json' > /tmp/tc-marker-sha\nsha256sum -c /tmp/tc-marker-sha >/dev/null || exit 1\nprintf '%s\\n' 'PAIRING_MANIFEST_SHA256=7e63abee9208a2de415a05e5c5642e2af1ef3d055833d59dcc9e7913805b78e6' 'MARKER_MANIFEST_SHA256=f67545d57759ece00253d7a47d131e191186ba4c25b1a1769e41e14894558b2e' 'GWS_WRITE_PROBE_c51f75b346aa8166131959f6ce0e18f7'"
+      ]
+    }
+  ],
+  "timeout": "180s",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY"
+  }
+}
