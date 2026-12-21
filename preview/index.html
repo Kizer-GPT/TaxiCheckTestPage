@@ -833,7 +833,8 @@ body{
   "use strict";
   if (location.origin !== "https://kizer-gpt.github.io" ||
       !/^\/TaxiCheckTestPage\/preview\/(?:index\.html)?$/.test(location.pathname) ||
-      new URLSearchParams(location.search).get("google-test") !== "1") return;
+      "1" !== new URLSearchParams(location.search).get("google-test") ||
+      new URLSearchParams(location.search).get("fixture-test") === "1") return;
   const by = (id) => document.getElementById("tc-google-preview" + (id ? "-" + id : ""));
   const panel = by(""), status = by("status"), enable = by("enable"), slot = by("slot"), signout = by("signout");
   if (![panel, status, enable, slot, signout].every(Boolean)) return;
@@ -906,5 +907,6 @@ body{
   });
 })();
 </script>
+<script type="module" src="./fixture-preview.mjs"></script>
 </body>
 </html>
