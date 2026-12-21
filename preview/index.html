@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Public static visual demo: entirely fictitious data. No API calls, tokens, financial accounts or Google dependencies. -->
+<!-- Public static visual demo: entirely fictitious data. No financial accounts or financial API calls; optional Google sign-in smoke test only. -->
 <html lang="ru">
 <head>
 <base target="_top">
@@ -501,6 +501,14 @@ body{
 .login-mockup-fields input:disabled{opacity:.65;cursor:not-allowed;-webkit-text-fill-color:#a6bfd5}
 .login-mockup-submit{width:100%;min-height:44px;border:1px solid rgba(149,177,204,.27);border-radius:14px;background:rgba(70,102,136,.35);font-size:14px;font-weight:760;color:#a0b9cf;opacity:1;cursor:not-allowed}
 </style>
+<style>
+#tc-google-preview{margin:0 0 16px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel)}
+#tc-google-preview[hidden],#tc-google-preview [hidden]{display:none!important}
+#tc-google-preview h2{font-size:16px;margin:0 0 6px}
+#tc-google-preview p{margin:0 0 9px;color:var(--muted)}
+#tc-google-preview button{padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:var(--tile);color:var(--txt)}
+#tc-google-preview-slot{max-width:100%;overflow:hidden;color-scheme:light}
+</style>
 </head>
 <body>
 <div class="app">
@@ -512,7 +520,14 @@ body{
   </div>
   <button class="gear" id="gear" title="Настройки" aria-label="Настройки"><span aria-hidden="true">⚙</span></button>
  </header>
-
+<section id="tc-google-preview" aria-labelledby="tc-google-preview-label" hidden>
+  <h2 id="tc-google-preview-label">Тест Google-входа</h2>
+  <p>Только вымышленные данные. Вход не подключает таблицу или Gmail и не открывает доступ к реальным данным.</p>
+  <p id="tc-google-preview-status" role="status" aria-live="polite">Тестовый вход не выполнен.</p>
+  <button id="tc-google-preview-enable" type="button">Подключить кнопку Google</button>
+  <div id="tc-google-preview-slot" hidden></div>
+  <button id="tc-google-preview-signout" type="button" hidden>Выйти из теста</button>
+</section>
  <section class="panel period-panel" id="periodPanel">
   <p class="period-editor-title">Период по Москве</p>
   <p class="period-help">Даты и время относятся к операциям Апарка (appliedAt), а не к подтверждённой рабочей смене.</p>
@@ -529,7 +544,7 @@ body{
   </form>
   <p class="period-help">Если время окончания пустое, включается весь последний день. При указанном времени конец интервала не включается.</p>
  </section>
- <div class="mini-note" id="globalNotice" role="status" aria-live="polite">Публичный макет. Все цифры вымышлены. Никаких подключений к Google или Апарк.</div>
+ <div class="mini-note" id="globalNotice" role="status" aria-live="polite">Публичный макет. Все цифры вымышлены. Никаких подключений к рабочим таблицам, Gmail или Апарк.</div>
 <main id="home">
   <section class="home-kpis" aria-label="Итог выбранной смены">
    <button class="tile home-kpi home-kpi-cash" data-screen="cash" type="button"><span class="home-kpi-label">Касса</span><strong id="homeCashValue">—</strong><small id="homeCashCaption">После комиссий</small></button>
@@ -811,6 +826,84 @@ body{
   byId('syncStatus').textContent='Публичное демо · без подключения к реальным данным';
   const today=currentDayMoscow();byId('from').value=today;byId('to').value=today;
   paint();navigate('home');load().catch(function(e){assign('globalNotice',String(e.message||e));});
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  if (location.origin !== "https://kizer-gpt.github.io" ||
+      !/^\/TaxiCheckTestPage\/preview\/(?:index\.html)?$/.test(location.pathname) ||
+      new URLSearchParams(location.search).get("google-test") !== "1") return;
+  const by = (id) => document.getElementById("tc-google-preview" + (id ? "-" + id : ""));
+  const panel = by(""), status = by("status"), enable = by("enable"), slot = by("slot"), signout = by("signout");
+  if (![panel, status, enable, slot, signout].every(Boolean)) return;
+  panel.hidden = false;
+  let api = null, loading = false, mounted = false, incoming = false;
+  function mount() {
+    if (!api || mounted) return;
+    let rendered = false;
+    try {
+      api.initialize({
+        client_id: "830659768118-55t2rmo25sd4dhp0u79au6c8jpmimc90.apps.googleusercontent.com",
+        ux_mode: "popup",
+        auto_select: false,
+        callback: function (message) {
+          if (!mounted || !incoming || typeof message?.credential !== "string" || !message.credential) return;
+          incoming = false;
+          // This demo detects the official GIS callback only. It does not authenticate a server
+          // session, decode the credential, store it, log it, or send it to TaxiCheck.
+          slot.hidden = true;
+          signout.hidden = false;
+          status.textContent = "Google-вход прошёл. Это тест; доступ к данным не выдавался.";
+          signout.focus();
+        }
+      });
+      slot.hidden = false;
+      const width = Math.round(Math.min(300, Math.max(200, panel.clientWidth - 32)));
+      api.renderButton(slot, {theme:"outline", size:"large", text:"signin_with", width:width, locale:"ru"});
+      rendered = true;
+      mounted = incoming = true;
+      enable.hidden = true;
+      status.textContent = "Нажмите кнопку Google и выберите тестовый аккаунт.";
+    } catch (_) {
+      if (!rendered) slot.replaceChildren();
+      slot.hidden = true;
+      enable.hidden = false;
+      status.textContent = "Не удалось подготовить кнопку Google. Обновите страницу и попробуйте ещё раз.";
+    }
+  }
+  enable.addEventListener("click", function () {
+    if (loading || mounted) return;
+    loading = true;
+    enable.disabled = true;
+    status.textContent = "Загружаю кнопку Google…";
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.referrerPolicy = "strict-origin-when-cross-origin";
+    const failed = () => {
+      loading = false;
+      enable.disabled = false;
+      script.remove();
+      status.textContent = "Google не загрузился. Проверьте подключение и попробуйте ещё раз.";
+    };
+    script.addEventListener("error", failed, {once:true});
+    script.addEventListener("load", function () {
+      loading = false;
+      enable.disabled = false;
+      api = window.google?.accounts?.id || null;
+      if (api) mount(); else failed();
+    }, {once:true});
+    document.head.append(script);
+  });
+  signout.addEventListener("click", function () {
+    incoming = false;
+    try { api?.disableAutoSelect(); } catch (_) {}
+    signout.hidden = true;
+    status.textContent = "Тестовый сеанс завершён. Ваш Google-аккаунт в браузере не отключён.";
+    slot.hidden = false;
+    incoming = true;
+  });
 })();
 </script>
 </body>
